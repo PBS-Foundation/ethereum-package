@@ -1,0 +1,40 @@
+instance_id: kurtosis-helix
+postgres:
+  hostname: "{{ .POSTGRES_HOST_NAME }}"
+  db_name: postgres
+  user: postgres
+  region: 0
+  region_name: LOCAL
+beacon_clients:
+  - url: "{{ .BEACON_URI }}"
+request_auth_data: [helix-relay]
+simulators:
+  - url: "{{ .BLOCKSIM_URI }}"
+    ssz_url: "{{ .SSZ_URI }}"
+builders:
+  - pub_key: "{{ .HELIX_RELAY_PUBKEY }}"
+    builder_info:
+      collateral: "0"
+      is_optimistic: false
+      api_key: "{{ .BUILDER_API_KEY }}"
+router_config:
+  enabled_routes:
+    - route: GetValidators
+    - route: SubmitBlock
+    - route: GetTopBid
+    - route: GetExecutionPayloadBid
+    - route: SubmitBuilderPreferences
+    - route: SubmitSignedBeaconBlock
+    - route: Status
+    - route: ProposerPayloadDelivered
+    - route: BuilderBidsReceived
+is_submission_instance: true
+is_registration_instance: true
+cores:
+  busy_spin: false
+  auctioneer: 0
+  tokio: [1]
+  reg_workers: [0]
+  tcp_bid_submissions_tile: 0
+  decoder: [1]
+  data_gatherer: 0

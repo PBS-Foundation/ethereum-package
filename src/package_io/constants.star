@@ -5,6 +5,7 @@ EL_TYPE = struct(
     besu="besu",
     reth="reth",
     reth_builder="reth-builder",
+    helix_builder="helix-builder",
     ethereumjs="ethereumjs",
     nimbus="nimbus",
     ethrex="ethrex",
@@ -345,6 +346,7 @@ CLIENT_LANGUAGES = {
     "besu": "java",
     "reth": "rust",
     "reth-builder": "rust",
+    "helix-builder": "rust",
     "ethereumjs": "javascript",
     "nimbus": "nim",
     # Consensus Layer (CL) clients

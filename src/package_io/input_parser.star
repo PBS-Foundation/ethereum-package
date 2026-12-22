@@ -2831,7 +2831,18 @@ def enrich_mev_extra_params(parsed_arguments_dict, mev_prefix, mev_port, mev_typ
         or mev_type == constants.HELIX_MEV_TYPE
     ):
         mev_participant = default_participant()
-        mev_participant["el_type"] = "reth-builder"
+        mev_participant["el_type"] = constants.EL_TYPE.reth_builder
+        network = parsed_arguments_dict["network_params"]
+        if mev_type == constants.HELIX_MEV_TYPE and network["gloas_fork_epoch"] == 0:
+            mev = parsed_arguments_dict["mev_params"]
+            if mev["run_multiple_relays"] or network["builder_count"] < 1:
+                fail("Gloas Helix requires a single relay and at least one genesis builder")
+            if network["builder_keys_mnemonic"] != constants.DEFAULT_BUILDER_MNEMONIC:
+                fail("Gloas Helix uses the default devnet builder identity at index 0")
+            if mev["mev_builder_image"] == constants.DEFAULT_FLASHBOTS_BUILDER_IMAGE:
+                fail("Set mev_builder_image to a native Helix Builder image (see examples/gloas-helix)")
+            mev_participant["el_type"] = constants.EL_TYPE.helix_builder
+            mev_participant["cl_type"] = constants.CL_TYPE.lighthouse
         mev_participant.update(
             {
                 "el_image": parsed_arguments_dict["mev_params"]["mev_builder_image"],

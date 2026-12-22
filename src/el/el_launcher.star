@@ -12,6 +12,7 @@ besu = import_module("./besu/besu_launcher.star")
 erigon = import_module("./erigon/erigon_launcher.star")
 nethermind = import_module("./nethermind/nethermind_launcher.star")
 reth = import_module("./reth/reth_launcher.star")
+helix_builder = import_module("../mev/helix/helix_builder_launcher.star")
 ethereumjs = import_module("./ethereumjs/ethereumjs_launcher.star")
 nimbus_eth1 = import_module("./nimbus-eth1/nimbus_launcher.star")
 ethrex = import_module("./ethrex/ethrex_launcher.star")
@@ -80,6 +81,11 @@ def launch(
             ),
             "get_config": reth.get_config,
             "get_el_context": reth.get_el_context,
+        },
+        constants.EL_TYPE.helix_builder: {
+            "launcher": struct(el_cl_genesis_data=el_cl_data, jwt_file=jwt_file),
+            "get_config": helix_builder.get_config,
+            "get_el_context": helix_builder.get_el_context,
         },
         constants.EL_TYPE.reth_builder: {
             "launcher": reth.new_reth_launcher(

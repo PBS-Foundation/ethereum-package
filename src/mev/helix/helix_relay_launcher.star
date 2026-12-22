@@ -3,8 +3,11 @@ constants = import_module("../../package_io/constants.star")
 shared_utils = import_module("../../shared_utils/shared_utils.star")
 input_parser = import_module("../../package_io/input_parser.star")
 static_files = import_module("../../static_files/static_files.star")
+helix_builder = import_module("./helix_builder_launcher.star")
 
 HELIX_RELAY_NAME = "helix-relay"
+# Index 0 of the package's default genesis builder mnemonic.
+GENESIS_RELAY_PUBKEY = "0x8ec9cc826ea7735329831dbe89c28ae700e39b51c817f1086483621a2104145343f912b3bf167027256780a62a1995bd"
 
 HTTP_PORT_ID = "http"
 ENDPOINT_PORT_ID = "endpoint"
@@ -73,7 +76,9 @@ def launch_helix_relay(
         index,
         1,
     )
-    public_ports.update(website_public_port)
+    gloas = network_params.gloas_fork_epoch == 0 and not mev_params.run_multiple_relays
+    if not gloas:
+        public_ports.update(website_public_port)
 
     node_selectors = global_node_selectors
 
@@ -106,6 +111,12 @@ def launch_helix_relay(
 
     # Read the helix config template
     helix_config_template = read_file(static_files.HELIX_RELAY_CONFIG_FILEPATH)
+    if gloas:
+        helix_config_template = read_file("./gloas.yaml.tmpl")
+        helix_template_data["BUILDER_API_KEY"] = helix_builder.BUILDER_API_KEY
+        helix_template_data["SSZ_URI"] = "{0}:{1}".format(
+            blocksim_uri.rsplit(":", 1)[0], helix_builder.SSZ_PORT
+        )
     template_and_data = shared_utils.new_template_and_data(
         helix_config_template, helix_template_data
     )
@@ -129,6 +140,33 @@ def launch_helix_relay(
     env_vars = {
         "RELAY_KEY": constants.DEFAULT_MEV_SECRET_KEY,
     }
+    files = {
+        HELIX_RELAY_MOUNT_DIRPATH_ON_SERVICE: config_files_artifact_name,
+        constants.GENESIS_DATA_MOUNTPOINT_ON_CLIENTS: el_cl_genesis_data,
+    }
+    overrides = {}
+    ports = USED_PORTS
+    if gloas:
+        key = plan.run_sh(
+            name="derive-genesis-builder",
+            image="python:3.12-alpine",
+            files={
+                "/scripts": plan.upload_files(
+                    src="./genesis_builder.py", name="derive-builder-script"
+                ),
+            },
+            run="python /scripts/genesis_builder.py '{}'".format(constants.DEFAULT_BUILDER_MNEMONIC),
+            store=[StoreSpec(src="/relay-key", name="helix-genesis-key")],
+            wait=None,
+        )
+        files["/identity"] = key.files_artifacts[0]
+        env_vars = {"POSTGRES_PASSWORD": "postgres", "ADMIN_TOKEN": "kurtosis-devnet"}
+        overrides["entrypoint"] = [
+            "/bin/sh", "-ec",
+            'export RELAY_KEY=$(cat /identity/relay-key); exec /app/relay-entrypoint.sh "$@"',
+            "helix",
+        ]
+        ports = {ENDPOINT_PORT_ID: USED_PORTS[ENDPOINT_PORT_ID]}
 
     # Use provided relay_image if available, otherwise use mev_params.mev_relay_image
     helix_image = relay_image if relay_image else mev_params.mev_relay_image
@@ -138,11 +176,8 @@ def launch_helix_relay(
         config=ServiceConfig(
             image=helix_image,
             cmd=["--config", config_file_path],
-            files={
-                HELIX_RELAY_MOUNT_DIRPATH_ON_SERVICE: config_files_artifact_name,
-                constants.GENESIS_DATA_MOUNTPOINT_ON_CLIENTS: el_cl_genesis_data,
-            },
-            ports=USED_PORTS,
+            files=files,
+            ports=ports,
             public_ports=public_ports,
             env_vars=env_vars | mev_params.mev_relay_api_extra_env_vars,
             min_cpu=RELAY_MIN_CPU,
@@ -151,11 +186,14 @@ def launch_helix_relay(
             max_memory=RELAY_MAX_MEMORY,
             node_selectors=node_selectors,
             tolerations=tolerations,
+            **overrides
         ),
     )
 
     return "http://{0}@{1}:{2}".format(
-        constants.DEFAULT_MEV_PUBKEY, endpoint.ip_address, HELIX_RELAY_ENDPOINT_PORT
+        GENESIS_RELAY_PUBKEY if gloas else constants.DEFAULT_MEV_PUBKEY,
+        HELIX_RELAY_NAME if gloas else endpoint.ip_address,
+        HELIX_RELAY_ENDPOINT_PORT,
     )
 
 
