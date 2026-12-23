@@ -68,6 +68,7 @@ extra_data: helix-gloas
             "--network", constants.GENESIS_JSON_MOUNT_PATH_ON_CONTAINER,
             "--datadir", "/data/helix",
             "--p2p.disabled",
+            "--syncmode=full",
             "--http.addr", "0.0.0.0",
             "--ws.enabled",
             "--authrpc.addr", "0.0.0.0",
