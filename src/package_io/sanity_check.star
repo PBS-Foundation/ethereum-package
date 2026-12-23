@@ -370,6 +370,7 @@ SUBCATEGORY_PARAMS = {
         "mev_builder_subsidy",
         "mev_boost_image",
         "mev_boost_args",
+        "mev_boost_delegated_auth",
         "mev_relay_api_extra_args",
         "mev_relay_api_extra_env_vars",
         "mev_relay_housekeeper_extra_args",

@@ -368,6 +368,17 @@ def run(plan, args={}):
                 )
 
     mev_params = args_with_right_defaults.mev_params
+    mev_boost_delegates = {}
+    if (
+        args_with_right_defaults.mev_type == constants.HELIX_MEV_TYPE
+        and network_params.gloas_fork_epoch == 0
+    ):
+        mev_boost_delegates = flashbots_mev_boost.prepare_helix_routes(
+            plan,
+            args_with_right_defaults.participants,
+            mev_params.mev_boost_delegated_auth,
+            args_with_right_defaults.docker_cache_params,
+        )
     parallel_keystore_generation = args_with_right_defaults.parallel_keystore_generation
     persistent = args_with_right_defaults.persistent
     xatu_sentry_params = args_with_right_defaults.xatu_sentry_params
@@ -964,12 +975,10 @@ def run(plan, args={}):
                     mev_boost_launcher = flashbots_mev_boost.new_mev_boost_launcher(
                         MEV_BOOST_SHOULD_CHECK_RELAY,
                         mev_endpoints,
+                        mev_boost_delegates.get(index),
                     )
-                    mev_boost_service_name = "{0}-{1}-{2}-{3}".format(
-                        constants.MEV_BOOST_SERVICE_NAME_PREFIX,
-                        index_str,
-                        participant.cl_type,
-                        participant.el_type,
+                    mev_boost_service_name = flashbots_mev_boost.service_name(
+                        index_str, participant
                     )
                     mev_boost_context = flashbots_mev_boost.launch(
                         plan,

@@ -9,9 +9,6 @@ participants:
     supernode: true
     validator_count: 128
     vc_extra_params:
-      # Repeat this same MEV-Boost URL once per relay, with each relay's own
-      # #0x<hex hostname> fragment. Here there is one: hex("helix-relay").
-      - "--builder-urls=http://mev-boost-1-prysm-geth:18550#0x68656c69782d72656c6179"
       # Helix pays in the block. Allow up to 1 ETH in Gwei on this testnet.
       - --builder-max-execution-payment=1000000000
 network_params:
@@ -25,7 +22,9 @@ mev_params:
   mev_relay_image: ghcr.io/gattaca-com/helix-relay@sha256:a20e76f06c0a7bd177f839b25021402e7a5132b26c9a395154a990ce4f79f06c
   mev_builder_image: ghcr.io/gattaca-com/helix-builder@sha256:41f4f0865ba1eaf5846a69b9ebc8b766e30b44cc01c3adaac5273a2c56da16cc
   mev_builder_cl_image: sigp/lighthouse:v8.4.0-rc.1
-  mev_boost_image: pbsfndn/mev-boost:1.13a1
+  # Build this image from PR #4 as described in examples/README.md.
+  mev_boost_image: mev-boost:pr4-36bc5ea
+  mev_boost_delegated_auth: true
   mev_boost_args:
     - --debug
 additional_services: [spamoor]

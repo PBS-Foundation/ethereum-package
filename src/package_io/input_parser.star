@@ -319,6 +319,19 @@ def input_parser(plan, input_args):
     if result.get("disable_peer_scoring"):
         result = enrich_disable_peer_scoring(result)
 
+    delegated = result["mev_params"]["mev_boost_delegated_auth"]
+    if type(delegated) != "bool":
+        fail("mev_boost_delegated_auth must be true or false")
+    if delegated:
+        if (
+            result.get("mev_type") != constants.HELIX_MEV_TYPE
+            or result["network_params"]["gloas_fork_epoch"] != 0
+        ):
+            fail("mev_boost_delegated_auth requires mev_type: helix and Gloas at genesis")
+        for arg in result["mev_params"]["mev_boost_args"]:
+            if arg.split("=")[0].lstrip("-") in ("config", "relays", "relay"):
+                fail("Delegated auth manages the MEV-Boost config and relay URLs")
+
     if result.get("mev_type") == constants.BUILDOOR_MEV_TYPE:
         plan.print(
             "DEPRECATION WARNING: mev_type: buildoor (single shared builder) is "
@@ -1110,6 +1123,7 @@ def input_parser(plan, input_args):
                 mev_builder_subsidy=result["mev_params"]["mev_builder_subsidy"],
                 mev_boost_image=result["mev_params"]["mev_boost_image"],
                 mev_boost_args=result["mev_params"]["mev_boost_args"],
+                mev_boost_delegated_auth=result["mev_params"]["mev_boost_delegated_auth"],
                 mev_relay_api_extra_args=result["mev_params"][
                     "mev_relay_api_extra_args"
                 ],
@@ -2343,6 +2357,7 @@ def get_default_mev_params(mev_type, preset):
         "mev_builder_cl_extra_params": mev_builder_cl_extra_params,
         "mev_boost_image": mev_boost_image,
         "mev_boost_args": mev_boost_args,
+        "mev_boost_delegated_auth": False,
         "mev_relay_api_extra_args": mev_relay_api_extra_args,
         "mev_relay_api_extra_env_vars": mev_relay_api_extra_env_vars,
         "mev_relay_housekeeper_extra_args": mev_relay_housekeeper_extra_args,

@@ -1581,6 +1581,9 @@ mev_params:
   mev_builder_subsidy: 0
   # The image to use for mev-boost
   mev_boost_image: ethpandaops/mev-boost:develop
+  # Gloas Helix with Prysm: generate a dedicated MEV-Boost delegate key.
+  # Requires an image with delegated routing. See examples/gloas-helix.
+  mev_boost_delegated_auth: false
   # Parameters for MEV Boost. This overrides all arguments of the mev-boost container
   mev_boost_args: []
   # Extra parameters to send to the API
