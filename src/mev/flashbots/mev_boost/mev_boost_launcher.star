@@ -66,7 +66,7 @@ pubkey=$(basename "$1")
 cp "/keys/keys/$pubkey/voting-keystore.json" /delegate/keystore.json
 cp "$1" /delegate/password
 printf '%s' "$pubkey"
-""",
+""".strip(),
                 store=[StoreSpec(src="/delegate", name="mev-boost-delegate-" + index_str)],
                 wait=None,
             )
