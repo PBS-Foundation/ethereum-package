@@ -45,7 +45,9 @@ buildoor_params:
   builder_api: true
   epbs_builder: false # No competing P2P bids outside MEV-Boost.
   lifecycle: false # Genesis builder 1 is already registered.
-  extra_args: [--builder-api-require-auth]
+  # 50M Gwei (0.05 ETH) exceeds the observed Helix bids (up to 36.47M Gwei).
+  # A test subsidy, paid from Buildoor's genesis builder balance when it wins.
+  extra_args: [--builder-api-require-auth, --builder-api-subsidy=50000000]
 spamoor_params:
   start_chainload: false
   spammers:
