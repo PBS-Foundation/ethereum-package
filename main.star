@@ -684,7 +684,8 @@ def run(plan, args={}):
     # gets the next free index and onboards itself via its lifecycle deposit.
     # The counter is shared between the mev_type buildoor and the dedicated
     # buildoor instances so no two buildoors ever derive the same key.
-    buildoor_builder_index = 0
+    # In delegated Helix mode the relay already signs as genesis builder 0.
+    buildoor_builder_index = 1 if mev_params.mev_boost_delegated_auth else 0
     # passed external relays get priority
     # perhaps add mev_type External or remove this
     if (
@@ -873,11 +874,7 @@ def run(plan, args={}):
     # buildoor is an additional_service: launch the dedicated buildoor instances
     # declared in buildoor_params.instances only when "buildoor" is in
     # additional_services, each wired to the named participant's own CL/EL.
-    # Builders are configured independently of the participants. The CL builder
-    # endpoint and payload_attributes flags are already set in
-    # enrich_buildoor_per_participant. No global mev_type is required. Each builder
-    # derives its key from the network's validator mnemonic and onboards itself
-    # after genesis via its lifecycle deposit (so gloas need not be at genesis).
+    # With delegated Helix, only MEV-Boost connects to Buildoor's Builder API.
     # Remove it from additional_services so the generic dispatch loop below (which
     # fails on unknown services) skips it.
     if constants.BUILDOOR_SERVICE_NAME in args_with_right_defaults.additional_services:
@@ -946,6 +943,9 @@ def run(plan, args={}):
                 image=buildoor_instance.image,
             )
             buildoor_api_urls.append(buildoor_endpoints["api_url"])
+            if mev_params.mev_boost_delegated_auth:
+                mev_endpoints.append(buildoor_endpoints["mev_endpoint"])
+                mev_endpoint_names.append(constants.BUILDOOR_MEV_TYPE)
 
     # spin up the mev boost contexts if some endpoints for relays have been passed
     all_mevboost_contexts = []

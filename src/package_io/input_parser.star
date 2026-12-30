@@ -376,7 +376,17 @@ def input_parser(plan, input_args):
             + "Add 'buildoor' to additional_services to spin it up."
         )
     if buildoor_enabled:
-        if result.get("mev_type") != None:
+        if delegated:
+            if len(buildoor_instances) != 1 or buildoor_instances[0].get("count", 1) != 1:
+                fail("Delegated Helix requires one Buildoor instance on a dedicated participant")
+            if result["network_params"]["builder_count"] < 2:
+                fail("Set builder_count to at least 2 for Helix (index 0) and Buildoor (index 1)")
+            if (
+                not result["buildoor_params"]["builder_api"]
+                or result["buildoor_params"]["epbs_builder"]
+            ):
+                fail("Set buildoor_params.builder_api: true and epbs_builder: false to bid only through MEV-Boost")
+        elif result.get("mev_type") != None:
             fail(
                 "additional_services buildoor cannot be combined with a global mev_type ({0}). ".format(
                     result.get("mev_type")
@@ -430,13 +440,18 @@ def input_parser(plan, input_args):
                         instance["image"],
                     )
                 )
-        # Each buildoor instance is its own builder, onboarded after genesis via
-        # its lifecycle deposit (buildoor_params.lifecycle) rather than registered
-        # at genesis. So no genesis builder registration is needed and gloas does
-        # not have to be at genesis - buildoor works with gloas at any epoch. Its
-        # builder keys are derived at indices after any genesis builders (see
-        # main.star) to avoid colliding with validator/genesis-builder keys.
-        result = enrich_buildoor_per_participant(result)
+            if delegated:
+                # Helix owns the final participant appended by enrich_mev_extra_params.
+                target = result["participants"][participant_num - 1]
+                if (
+                    participant_num == len(result["participants"])
+                    or target["validator_count"] != 0
+                    or target["el_type"] == constants.EL_TYPE.none
+                ):
+                    fail("Buildoor needs its own CL/EL participant with validator_count: 0, separate from Helix")
+                apply_buildoor_payload_attributes_flags(target)
+        if not delegated:
+            result = enrich_buildoor_per_participant(result)
 
     if (
         result["mev_params"].get("mev_builder_subsidy") != 0
@@ -2798,6 +2813,12 @@ def enrich_buildoor_per_participant(parsed_arguments_dict):
 # TODO perhaps clean this up into a map
 def enrich_mev_extra_params(parsed_arguments_dict, mev_prefix, mev_port, mev_type):
     for index, participant in enumerate(parsed_arguments_dict["participants"]):
+        if (
+            parsed_arguments_dict["mev_params"]["mev_boost_delegated_auth"]
+            and participant["validator_count"] == 0
+        ):
+            # No sidecar is launched for a builder-only beacon node.
+            continue
         index_str = shared_utils.zfill_custom(
             index + 1, len(str(len(parsed_arguments_dict["participants"])))
         )

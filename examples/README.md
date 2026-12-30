@@ -2,6 +2,44 @@
 
 Please find the example configurations in the [../.github/tests](../.github/tests) directory.
 
+## Gloas with Helix and Buildoor behind MEV-Boost
+
+The [two-endpoint example](gloas-helix-buildoor/network_params.yaml) combines
+`mev_type: helix`, `mev_params.mev_boost_delegated_auth: true` and `buildoor`
+in `additional_services`. Leave `run_multiple_relays` off: that option selects
+Flashbots and Helix. Use an isolated Docker devnet with the default builder mnemonic.
+
+| Participant | Clients | Role |
+| --- | --- | --- |
+| 1 | Prysm/Geth | 128 validators, one MEV-Boost URL and delegate pubkey |
+| 2 | Lighthouse/Geth | Buildoor Builder API, genesis builder 1, no validators |
+| 3 (automatic) | Lighthouse/Helix Builder with ethrex | Helix relay and builder, genesis relay index 0, no validators |
+
+Build both images on the Docker host Kurtosis uses. The pins are from
+[MEV-Boost PR #923](https://github.com/PBS-Foundation/mev-boost/pull/923)
+and [Buildoor delegated request auth](https://github.com/PBS-Foundation/buildoor/tree/feat/delegated-request-auth).
+Run from the package root:
+
+```sh
+docker build -t mev-boost:pr923-a68c045 https://github.com/bharath-123/mev-boost.git#a68c0453446525ba2fa1f5f313beac833bb1bba5
+docker build -t buildoor:delegated-a1b31e6 https://github.com/PBS-Foundation/buildoor.git#a1b31e6f6d2803c172c17ca5485e926d131fa4df
+kurtosis run --enclave gloas-multi . --args-file examples/gloas-helix-buildoor/network_params.yaml
+```
+
+Buildoor requires authenticated requests and has P2P bidding disabled. MEV-Boost
+signs separately for `helix-relay:4040` and `buildoor-lighthouse-geth-2:8080`.
+Allow time for finalization and builder activation, then follow the three services:
+
+```sh
+kurtosis service logs -f gloas-multi mev-boost-1-prysm-geth helix-relay buildoor-lighthouse-geth-2 --regex-match 'best delegated bid|bid received|validated getExecutionPayloadBid|SignedRequestAuth verified'
+```
+
+Check for `delegated=true` on both services. For a single slot and parent,
+look for `bid received` with both `builderIndex=0` and `builderIndex=1`.
+`best delegated bid` identifies the selected `relay`, `blockHash` and
+`rankingValueGwei`. A winner alone does not prove that both returned bids.
+Compare the hash with the canonical execution payload to verify inclusion.
+
 ## Gloas with Helix and MEV-Boost
 
 The [example](gloas-helix/network_params.yaml) enables delegated authentication.

@@ -4,6 +4,8 @@ shared_utils = import_module("../../shared_utils/shared_utils.star")
 BUILDOOR_SERVICE_NAME = constants.BUILDOOR_SERVICE_NAME
 BUILDOOR_API_PORT = constants.BUILDOOR_API_PORT
 BUILDOOR_BUILDER_API_PORT = 9000
+# m/12381/3600/1/0/0 under the default genesis builder mnemonic, after Helix.
+GENESIS_BUILDOOR_PUBKEY = "0xa176549530da9de727d7228fb6c56919274ad214ce7e585e8edb9629e44d63c17dc9284a83f3d871f47dd467827a9312"
 
 VALIDATOR_RANGES_MOUNT_DIRPATH_ON_SERVICE = "/validator-ranges"
 VALIDATOR_RANGES_ARTIFACT_NAME = "validator-ranges"
@@ -126,9 +128,12 @@ def launch_buildoor(
             tolerations=tolerations,
         ),
     )
+    pubkey = constants.DEFAULT_MEV_PUBKEY
+    if builder_mnemonic == constants.DEFAULT_BUILDER_MNEMONIC and builder_key_index == 1:
+        pubkey = GENESIS_BUILDOOR_PUBKEY
     return {
         "mev_endpoint": "http://{0}@{1}:{2}".format(
-            constants.DEFAULT_MEV_PUBKEY,
+            pubkey,
             service_name,
             BUILDOOR_API_PORT,
         ),
