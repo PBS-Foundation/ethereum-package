@@ -31,7 +31,13 @@ mev_params:
   mev_boost_image: mev-boost:pr923-a68c045
   mev_boost_delegated_auth: true
   mev_boost_args: [--debug]
-additional_services: [buildoor, spamoor]
+additional_services: [buildoor, dora, spamoor]
+port_publisher:
+  additional_services:
+    enabled: true
+    # Buildoor is launched separately; Dora is the first indexed additional service.
+    # Its HTTP UI is forwarded to 127.0.0.1:36000 on the Docker host.
+    public_port_start: 36000
 buildoor_params:
   image: buildoor:delegated-a1b31e6
   instances:
