@@ -322,6 +322,19 @@ def input_parser(plan, input_args):
     delegated = result["mev_params"]["mev_boost_delegated_auth"]
     if type(delegated) != "bool":
         fail("mev_boost_delegated_auth must be true or false")
+    timing_games = result["mev_params"]["mev_boost_timing_games"]
+    first_request_ms = result["mev_params"]["mev_boost_timing_games_target_first_request_ms"]
+    frequency_ms = result["mev_params"]["mev_boost_timing_games_frequency_get_header_ms"]
+    if type(timing_games) != "bool":
+        fail("mev_boost_timing_games must be true or false")
+    if type(first_request_ms) != "int" or first_request_ms < 0:
+        fail("mev_boost_timing_games_target_first_request_ms must be a nonnegative integer")
+    if type(frequency_ms) != "int" or frequency_ms <= 0:
+        fail("mev_boost_timing_games_frequency_get_header_ms must be a positive integer")
+    if timing_games and not delegated:
+        fail("mev_boost_timing_games requires mev_boost_delegated_auth")
+    if timing_games and first_request_ms >= result["network_params"]["seconds_per_slot"] * 1000:
+        fail("mev_boost_timing_games_target_first_request_ms must be within the slot")
     if delegated:
         if (
             result.get("mev_type") != constants.HELIX_MEV_TYPE
@@ -1139,6 +1152,9 @@ def input_parser(plan, input_args):
                 mev_boost_image=result["mev_params"]["mev_boost_image"],
                 mev_boost_args=result["mev_params"]["mev_boost_args"],
                 mev_boost_delegated_auth=result["mev_params"]["mev_boost_delegated_auth"],
+                mev_boost_timing_games=result["mev_params"]["mev_boost_timing_games"],
+                mev_boost_timing_games_target_first_request_ms=result["mev_params"]["mev_boost_timing_games_target_first_request_ms"],
+                mev_boost_timing_games_frequency_get_header_ms=result["mev_params"]["mev_boost_timing_games_frequency_get_header_ms"],
                 mev_relay_api_extra_args=result["mev_params"][
                     "mev_relay_api_extra_args"
                 ],
@@ -2373,6 +2389,9 @@ def get_default_mev_params(mev_type, preset):
         "mev_boost_image": mev_boost_image,
         "mev_boost_args": mev_boost_args,
         "mev_boost_delegated_auth": False,
+        "mev_boost_timing_games": False,
+        "mev_boost_timing_games_target_first_request_ms": 500,
+        "mev_boost_timing_games_frequency_get_header_ms": 250,
         "mev_relay_api_extra_args": mev_relay_api_extra_args,
         "mev_relay_api_extra_env_vars": mev_relay_api_extra_env_vars,
         "mev_relay_housekeeper_extra_args": mev_relay_housekeeper_extra_args,

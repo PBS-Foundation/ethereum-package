@@ -182,8 +182,18 @@ def get_config(
   password: /delegate/password
 relays:
 {{ range .Relays }}  - url: "{{ . }}"
+{{ if $.TimingGames }}    enable_timing_games: true
+    target_first_request_ms: {{ $.TargetFirstRequestMs }}
+    frequency_get_header_ms: {{ $.FrequencyGetHeaderMs }}
+{{ end }}
 {{ end }}""",
-                    {"Pubkey": delegate.output, "Relays": relay_urls},
+                    {
+                        "Pubkey": delegate.output,
+                        "Relays": relay_urls,
+                        "TimingGames": mev_boost_launcher.timing_games,
+                        "TargetFirstRequestMs": mev_boost_launcher.target_first_request_ms,
+                        "FrequencyGetHeaderMs": mev_boost_launcher.frequency_get_header_ms,
+                    },
                 ),
             },
             "mev-boost-config-" + str(participant_index + 1),
@@ -214,9 +224,19 @@ relays:
     )
 
 
-def new_mev_boost_launcher(should_check_relay, relay_end_points, delegate=None):
+def new_mev_boost_launcher(
+    should_check_relay,
+    relay_end_points,
+    delegate,
+    timing_games,
+    target_first_request_ms,
+    frequency_get_header_ms,
+):
     return struct(
         should_check_relay=should_check_relay,
         relay_end_points=relay_end_points,
         delegate=delegate,
+        timing_games=timing_games,
+        target_first_request_ms=target_first_request_ms,
+        frequency_get_header_ms=frequency_get_header_ms,
     )

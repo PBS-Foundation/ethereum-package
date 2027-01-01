@@ -40,6 +40,27 @@ look for `bid received` with both `builderIndex=0` and `builderIndex=1`.
 `rankingValueGwei`. A winner alone does not prove that both returned bids.
 Compare the hash with the canonical execution payload to verify inclusion.
 
+### Timing-games variant
+
+The [timing-games example](gloas-helix-buildoor/network_params_timing_games.yaml)
+uses MEV-Boost PR #923 at `c08ea3a` and enables polling of both relays. Build
+the image on the Docker host, and use this package checkout (the timing-game
+parameters are not in the older published package branch):
+
+```sh
+docker build -t mev-boost:pr923-c08ea3a https://github.com/PBS-Foundation/mev-boost.git#c08ea3ad77fca8359e4a6d3abc7304a98e180df7
+kurtosis run --enclave gloas-timing . --args-file examples/gloas-helix-buildoor/network_params_timing_games.yaml
+```
+
+`mev_boost_timing_games` defaults to `false`. When enabled alongside delegated
+auth, the package adds `enable_timing_games`, `target_first_request_ms` and
+`frequency_get_header_ms` to each generated MEV-Boost relay config entry. The
+example targets its first request at 500 ms into the slot and repeats every
+250 ms until the bid deadline (normally 2000 ms into the slot). Set
+the flag to `false` to compare against one request per relay. This option
+does not configure Prysm's request timing or guarantee a builder bid; check
+MEV-Boost and relay logs after finalization and builder activation.
+
 ## Gloas with Helix and MEV-Boost
 
 The [example](gloas-helix/network_params.yaml) enables delegated authentication.

@@ -976,6 +976,9 @@ def run(plan, args={}):
                         MEV_BOOST_SHOULD_CHECK_RELAY,
                         mev_endpoints,
                         mev_boost_delegates.get(index),
+                        mev_params.mev_boost_timing_games,
+                        mev_params.mev_boost_timing_games_target_first_request_ms,
+                        mev_params.mev_boost_timing_games_frequency_get_header_ms,
                     )
                     mev_boost_service_name = flashbots_mev_boost.service_name(
                         index_str, participant
